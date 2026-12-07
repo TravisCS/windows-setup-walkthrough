@@ -107,6 +107,19 @@ ul.need li::before{content:"";position:absolute;left:6px;top:20px;width:10px;hei
 .real .go{font-size:16px;padding:11px 20px;margin-top:6px}
 .go.ms{background:var(--ink);color:var(--card)}
 .note{color:var(--soft);font-size:16px;margin:12px 0 0}
+/* Small pictures that grow when pointed at or clicked */
+.shot{display:block;width:240px;max-width:100%;margin:12px 0 2px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);cursor:zoom-in;text-align:left}
+.shot img{display:block;width:100%;height:auto}
+.shot span{display:block;padding:6px 10px;font-size:13px;color:var(--soft);border-top:1px solid var(--line)}
+.shot:hover{border-color:var(--blue)}
+.zoom{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);pointer-events:none}
+.zoom[hidden]{display:none}
+.zoom.pinned{pointer-events:auto;cursor:zoom-out}
+.zoom figure{margin:0;max-width:100%;text-align:center}
+.zoom img{display:block;margin:0 auto;max-width:100%;max-height:76vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#fff}
+.zoom figcaption{display:inline-block;color:#fff;font-size:16px;margin-top:12px;padding:8px 14px;border-radius:10px;background:rgba(0,0,0,.82)}
+.zoom .btn{margin-top:12px;display:none}
+.zoom.pinned .btn{display:inline-block}
 .nav{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:28px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap}
 .nav .left,.nav .right{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .btn{padding:13px 22px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
@@ -182,6 +195,14 @@ ul.need li::before{content:"";position:absolute;left:6px;top:20px;width:10px;hei
 <div class="foot">
   <span id="checked"></span>
   <button id="reset">Start over</button>
+</div>
+
+<div class="zoom" id="zoom" hidden>
+  <figure>
+    <img id="zoomimg" alt="">
+    <figcaption id="zoomcap"></figcaption>
+    <button class="btn" id="zoomclose">Close the picture</button>
+  </figure>
 </div>
 
 <div class="veil" id="veil" hidden>
@@ -263,6 +284,24 @@ var SAY = {
 
 function f(k){ return CONFIG.facts[k]; }
 
+/* Pictures. A picture shows only when its "on" is true, so a missing file never leaves a broken box.
+   fromMac marks a picture taken on a Mac that stands in until a Windows one is taken. */
+var SHOTS = {
+  code:     { on:true, fromMac:true, src:"shots/claude-code-tab.png",        alt:"The top of the Claude sidebar with the Code button, a </> symbol, at the right", cap:"Code is at the top of the sidebar. Here it is the </> symbol." },
+  name:     { on:true, fromMac:true, src:"shots/claude-name.png",            alt:"Your name at the bottom left corner of the Claude app", cap:"Your name is at the bottom left corner." },
+  menu:     { on:true, fromMac:true, src:"shots/claude-menu-settings.png",   alt:"The small menu that opens, with Settings in it", cap:"Click Settings in the small menu." },
+  settings: { on:true, fromMac:true, src:"shots/claude-settings-plugins.png", alt:"The Settings screen with Plugins in its list", cap:"Click Plugins in the Settings list." },
+  browse:   { on:true, fromMac:true, src:"shots/claude-browse-plugins.png",  alt:"The bottom of the Plugins screen with the blue words Browse plugins at the bottom left", cap:"Scroll to the bottom. Browse plugins is in blue at the bottom left." },
+  market:   { on:true, fromMac:true, src:"shots/claude-add-marketplace.png", alt:"The Plugins screen with the Add menu open and Add marketplace at the bottom of it", cap:"Click Add at the top right, then Add marketplace." }
+};
+var MAC_NOTE = " This picture is from a Mac. On Windows the same buttons may sit a little differently.";
+function shot(k){
+  var x = SHOTS[k];
+  if (!x || !x.on) return "";
+  return '<button type="button" class="shot" data-shot="'+k+'" aria-label="Enlarge the picture: '+esc(x.alt)+'">'+
+         '<img src="'+x.src+'" alt="'+esc(x.alt)+'" loading="lazy"><span>Point at the picture to enlarge it, or click it.</span></button>';
+}
+
 var UAC = "Do you want to allow this app to make changes to your device?";
 var OPEN_TERMINAL = 'Click the <b>Start</b> button (the Windows logo on the taskbar), type <b>Terminal</b> and press <b>Enter</b>. A plain dark window opens. On Windows 10, type <b>PowerShell</b> instead.';
 var PASTE = 'click inside the Terminal window, hold <b>Ctrl</b> and press <b>V</b>, then press <b>Enter</b>.';
@@ -331,7 +370,7 @@ var STEPS = [
       '<li>Click the blue button below. On Claude\'s page, find <b>Windows</b> and click <b>Download</b>.</li>'+
       '<li>Open the file that downloads (it is in your Downloads folder). '+sealLine(SEAL.claude)+'</li>'+
       '<li>Open <b>Claude</b> from the Start menu if it did not open by itself, and sign in with the same email you used for your plan.</li>'+
-      '<li>Click <b>Code</b> at the top of the sidebar.</li>'+
+      '<li>Click <b>Code</b> at the top of the sidebar. It may show as a <b>&lt;/&gt;</b> symbol.'+shot("code")+'</li>'+
       '</ol>'+
       '<a class="go" target="_blank" rel="noopener" href="'+LINKS.claudeDownload+'">Open the Claude download page</a>'+
       '<p class="note">If a blue box says <b>Windows protected your PC</b>, do not click past it. Close it and ask the person who sent you this page. The real Claude installer carries Anthropic\'s seal, so that box should not appear.</p>',
@@ -446,16 +485,21 @@ var STEPS = [
   if (CONFIG.panesReady){
     var oneLine = "/plugin install " + CONFIG.panePlugin + " --marketplace " + CONFIG.paneRepo;
     s.html =
+      '<p class="note"><b>What is a plugin?</b> A plugin is a small add-on for Claude, like an app you add to a phone. A <b>marketplace</b> is the shelf it sits on. You tell Claude which shelf to look at, then pick the add-on from it. The Schedule pane is one add-on on one shelf.</p>'+
       '<ol class="do">'+
-      '<li>In the <b>Claude</b> app, under <b>Code</b>, click the <b>+</b> next to the message box and choose <b>Add plugins</b>. If it says <b>Plugins</b>, choose that, then <b>Manage plugins</b>.</li>'+
-      '<li>Look for <b>Add marketplace</b> (it may be on a tab named <b>Marketplaces</b>). Click <b>Copy</b> below and paste it in.'+
+      '<li>In the <b>Claude</b> app, click your name at the bottom left corner.'+shot("name")+'</li>'+
+      '<li>In the small menu that opens, click <b>Settings</b>.'+shot("menu")+'</li>'+
+      '<li>Click <b>Plugins</b>.'+shot("settings")+'</li>'+
+      '<li>Scroll all the way down and click the blue words <b>Browse plugins</b> at the bottom left.'+shot("browse")+'</li>'+
+      '<li>A screen named <b>Plugins</b> opens. Click <b>Add</b> at the top right, then click <b>Add marketplace</b>.'+shot("market")+'</li>'+
+      '<li>Click <b>Copy</b> below, paste it into the box that opens, and confirm.'+
         '<div class="copybox"><pre>'+esc(CONFIG.paneRepo)+'</pre><button data-copy="'+esc(CONFIG.paneRepo)+'">Copy</button></div></li>'+
       '<li>Click <b>'+esc(CONFIG.panePlugin)+'</b>, then install it. If it asks where to install it, choose <b>Install for you</b>.</li>'+
       '<li>Start a new chat and type <b>'+esc(CONFIG.paneCommand)+'</b>, then press <b>Enter</b>.</li>'+
       '</ol>'+
       '<p class="note">Cannot find those buttons? Copy the line below into Claude\'s message box and press <b>Enter</b>. Claude shows where the pane comes from and asks you to confirm. Say yes, then choose <b>Install for you</b>.</p>'+
       '<div class="copybox"><pre>'+esc(oneLine)+'</pre><button data-copy="'+esc(oneLine)+'">Copy</button></div>'+
-      '<p class="note">To remove the pane later, use the same Plugins menu. <a target="_blank" rel="noopener" href="'+LINKS.pluginHelp+'">Claude\'s own help page on plugins</a></p>';
+      '<p class="note">To remove the pane later, go back to the same Plugins screen. <a target="_blank" rel="noopener" href="'+LINKS.pluginHelp+'">Claude\'s own help page on plugins</a></p>';
     s.worked = "A Schedule panel opens beside the chat.";
   } else {
     s.html =
@@ -606,6 +650,7 @@ function drawStep(){
   $("next").addEventListener("click", function(){ state.done[s.id] = true; delete state.skipped[s.id]; advance(); });
   if (s.skip) $("skip").addEventListener("click", function(){ state.skipped[s.id] = true; delete state.done[s.id]; advance(); });
   wireCopy();
+  wireShots();
 }
 function advance(){
   if (state.at < STEPS.length-1){ state.at++; } else { state.finished = true; }
@@ -640,7 +685,37 @@ function wireCopy(){
     });
   });
 }
+/* Pictures: pointing at one shows it large, moving away hides it. Clicking keeps it open until
+   it is clicked again, the big picture is clicked, or Escape is pressed. */
+var zoomKey = null, zoomPinned = false, zoomFrom = null;
+function zoomOpen(k, pin, from){
+  var x = SHOTS[k]; if (!x) return;
+  zoomKey = k; zoomPinned = !!pin; if (from) zoomFrom = from;
+  $("zoomimg").src = x.src; $("zoomimg").alt = x.alt;
+  $("zoomcap").textContent = x.cap + (x.fromMac ? MAC_NOTE : "");
+  $("zoom").className = "zoom" + (zoomPinned ? " pinned" : "");
+  $("zoom").hidden = false;
+}
+function zoomClose(){
+  if (zoomKey === null) return;
+  var was = zoomPinned, from = zoomFrom;
+  zoomKey = null; zoomPinned = false; zoomFrom = null;
+  $("zoom").hidden = true; $("zoom").className = "zoom";
+  if (was && from && document.body.contains(from)) from.focus({preventScroll:true});
+}
+function wireShots(){
+  Array.prototype.forEach.call($("stage").querySelectorAll(".shot"), function(b){
+    var k = b.getAttribute("data-shot");
+    b.addEventListener("mouseenter", function(){ if (!zoomPinned) zoomOpen(k, false, b); });
+    b.addEventListener("mouseleave", function(){ if (!zoomPinned) zoomClose(); });
+    b.addEventListener("click", function(){
+      if (zoomPinned && zoomKey === k) zoomClose(); else zoomOpen(k, true, b);
+    });
+    b.querySelector("img").addEventListener("error", function(){ b.hidden = true; if (zoomKey === k) zoomClose(); });
+  });
+}
 function draw(moveFocus){
+  zoomClose();
   drawTop(); drawList();
   if (state.finished) drawFinish(); else drawStep();
   if (moveFocus){ window.scrollTo(0,0); $("stage").focus({preventScroll:true}); }
@@ -660,6 +735,8 @@ if (!isWin){
   $("notwin").hidden = false;
   $("copylink").addEventListener("click", function(){ copyText(location.href, $("copylink")); });
 }
+$("zoom").addEventListener("click", zoomClose);
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && zoomKey !== null && $("veil").hidden){ e.preventDefault(); zoomClose(); } });
 load();
 draw(false);
 })();
