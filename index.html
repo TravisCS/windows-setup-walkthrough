@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows Setup Walkthrough</title>
+<style>
+:root{
+  --bg:#f5f5f7; --card:#ffffff; --ink:#1d1d1f; --soft:#6e6e73; --line:#d2d2d7;
+  --blue:#0071e3; --blue-ink:#ffffff; --green:#17762f; --amber:#b25e00;
+  --chip:#eef0f3; --code:#f2f2f4; --shadow:0 1px 3px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111113; --card:#1c1c1e; --ink:#f5f5f7; --soft:#a1a1a6; --line:#3a3a3c;
+    --blue:#2997ff; --blue-ink:#00121f; --green:#32d15d; --amber:#ffb340;
+    --chip:#2c2c2e; --code:#2a2a2d; --shadow:0 1px 3px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:18px/1.5 "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--blue)}
+.top{
+  position:sticky; top:0; z-index:5; background:var(--bg);
+  border-bottom:1px solid var(--line); padding:14px 24px 12px;
+}
+.top-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;max-width:1120px;margin:0 auto}
+.brand{font-weight:700;font-size:20px}
+.count{color:var(--soft);font-size:16px;white-space:nowrap}
+.bar{max-width:1120px;margin:10px auto 0;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar > i{display:block;height:100%;width:0;background:var(--green);border-radius:4px;transition:width .35s ease}
+.banner{
+  max-width:1120px;margin:16px auto 0;padding:14px 18px;border-radius:12px;
+  background:var(--card);border:1px solid var(--amber);display:flex;gap:14px;align-items:center;flex-wrap:wrap
+}
+.banner[hidden]{display:none}
+.banner b{color:var(--amber)}
+.wrap{max-width:1120px;margin:0 auto;padding:24px;display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}
+.list{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:10px;position:sticky;top:92px}
+.list h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:8px 10px 6px;font-weight:600}
+.item{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  background:none;border:0;border-radius:10px;padding:10px;font-size:16px;line-height:1.3
+}
+.item:hover{background:var(--chip)}
+.item[aria-current="step"]{background:var(--chip);font-weight:600}
+.dot{
+  flex:0 0 26px;height:26px;border-radius:50%;border:2px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--soft);font-weight:600
+}
+.item.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+.item.skipped .dot{border-style:dashed;border-color:var(--amber);color:var(--amber)}
+.dot svg{width:14px;height:14px}
+.stage{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:36px 40px 28px;min-height:420px}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:4px 14px;font-size:14px;font-weight:600;color:var(--soft);margin-right:8px}
+.chip.need{color:var(--green)}
+.chip.nice{color:var(--amber)}
+.chip.mschip{background:var(--ink);color:var(--card);text-decoration:none}
+.chip.mschip:hover{filter:brightness(1.15)}
+h1{font-size:34px;line-height:1.15;margin:14px 0 10px;letter-spacing:-.01em}
+.picture{font-size:20px;color:var(--ink);margin:0 0 6px}
+.why{color:var(--soft);margin:0 0 18px}
+ol.do{margin:18px 0 8px;padding:0;list-style:none;counter-reset:n}
+ol.do > li{counter-increment:n;position:relative;padding:10px 0 10px 52px;border-top:1px solid var(--line)}
+ol.do > li:first-child{border-top:0}
+ol.do > li::before{
+  content:counter(n);position:absolute;left:0;top:9px;width:34px;height:34px;border-radius:50%;
+  background:var(--chip);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px
+}
+ul.need{margin:14px 0;padding:0;list-style:none}
+ul.need li{padding:10px 0 10px 34px;border-top:1px solid var(--line);position:relative}
+ul.need li:first-child{border-top:0}
+ul.need li::before{content:"";position:absolute;left:6px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--blue)}
+.go{
+  display:inline-block;margin:10px 12px 6px 0;padding:14px 26px;border-radius:14px;border:0;
+  background:var(--blue);color:var(--blue-ink);font-weight:600;font-size:18px;text-decoration:none
+}
+.go:hover{filter:brightness(1.08)}
+.go.second{background:var(--chip);color:var(--ink)}
+.copybox{
+  margin:10px 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--code);
+  display:flex;gap:12px;align-items:stretch;overflow:hidden
+}
+.copybox pre{
+  flex:1;margin:0;padding:14px 16px;white-space:pre-wrap;word-break:break-word;
+  font:15px/1.5 ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;-webkit-user-select:all;user-select:all
+}
+.copybox.say pre{font:17px/1.5 "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+.copybox button{
+  flex:0 0 auto;border:0;border-left:1px solid var(--line);background:none;padding:0 20px;
+  font-weight:600;color:var(--blue);min-width:104px
+}
+.copybox button:hover{background:var(--chip)}
+.worked{
+  margin:20px 0 4px;padding:14px 18px;border-radius:12px;background:var(--chip);
+}
+.worked b{color:var(--green)}
+.real{margin:22px 0 4px;padding:16px 18px 12px;border-radius:12px;border:1px solid var(--line)}
+.real h2{margin:0 0 8px;font-size:18px}
+.real p{margin:0 0 8px;font-size:16px}
+.real .go{font-size:16px;padding:11px 20px;margin-top:6px}
+.go.ms{background:var(--ink);color:var(--card)}
+.note{color:var(--soft);font-size:16px;margin:12px 0 0}
+.nav{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:28px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.nav .left,.nav .right{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn{padding:13px 22px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn:hover{background:var(--chip)}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+@media (prefers-color-scheme: dark){ .btn.primary,.item.done .dot{color:#00121f} }
+.btn.primary:hover{filter:brightness(1.08);background:var(--green)}
+.btn.plain{border-color:transparent;color:var(--soft);font-weight:500}
+.btn[disabled]{opacity:.4;cursor:default}
+.sum{margin:14px 0;padding:0;list-style:none}
+.sum li{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.sum li:first-child{border-top:0}
+.sum .state{margin-left:auto;font-size:15px;font-weight:600}
+.sum .state.ok{color:var(--green)}
+.sum .state.skip{color:var(--amber)}
+.sum .state.todo{color:var(--soft)}
+.foot{max-width:1120px;margin:0 auto;padding:0 24px 40px;color:var(--soft);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot button{background:none;border:0;color:var(--soft);text-decoration:underline;font-size:14px;padding:0}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* Alert box: bold short title, grey plain reason, buttons in a row */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.veil[hidden]{display:none}
+.alert{width:300px;max-width:100%;background:var(--card);border-radius:16px;overflow:hidden;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.alert .txt{padding:22px 18px 18px}
+.alert h3{margin:0 0 6px;font-size:18px;font-weight:700}
+.alert p{margin:0;color:var(--soft);font-size:15px;line-height:1.4}
+.alert .acts{display:flex;border-top:1px solid var(--line)}
+.alert .acts button{flex:1;border:0;background:none;padding:13px 8px;font-size:17px;color:var(--blue)}
+.alert .acts button + button{border-left:1px solid var(--line)}
+.alert .acts button.strong{font-weight:700}
+.alert .acts button.danger{color:#d70015}
+.alert .acts button:hover{background:var(--chip)}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;padding:16px}
+  .list{position:static;order:2}
+  .stage{padding:26px 22px 22px}
+  h1{font-size:28px}
+  .copybox{flex-direction:column}
+  .copybox button{border-left:0;border-top:1px solid var(--line);padding:12px 20px}
+  ol.do > li{padding-left:46px}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-row">
+    <div class="brand">Windows Setup Walkthrough</div>
+    <div class="count" id="count" aria-live="polite"></div>
+  </div>
+  <div class="bar" role="progressbar" aria-label="Steps finished" aria-valuemin="0" id="bar"><i id="barfill"></i></div>
+</div>
+
+<div class="banner" id="draft">
+  <span><b>Draft.</b> This page is still being tested on a real Windows PC. A few button words may not match your screen yet.</span>
+</div>
+
+<div class="banner" id="notwin" hidden>
+  <span><b>This is not a Windows PC.</b> Open this page on the Windows PC you want to set up. The steps are written for it.</span>
+  <button class="btn" id="copylink">Copy the link</button>
+</div>
+
+<div class="wrap">
+  <nav class="list" aria-label="All steps">
+    <h2>All steps</h2>
+    <div id="list"></div>
+  </nav>
+  <main class="stage" id="stage" tabindex="-1"></main>
+</div>
+
+<div class="foot">
+  <span id="checked"></span>
+  <button id="reset">Start over</button>
+</div>
+
+<div class="veil" id="veil" hidden>
+  <div class="alert" role="alertdialog" aria-modal="true" aria-labelledby="alt" aria-describedby="alm">
+    <div class="txt"><h3 id="alt"></h3><p id="alm"></p></div>
+    <div class="acts" id="ala"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ------------------------------------------------------------------
+   Settings the page owner can change.
+   panesReady: set to false to switch the last step off.
+   ------------------------------------------------------------------ */
+var CONFIG = {
+  checkedOn: "December 7, 2026",
+  draft: true,          /* shows the Draft line under the title; set to false when the real test is done */
+  panesReady: true,
+  paneRepo: "TravisCS/schedule-pane",
+  panePlugin: "eta-schedule",
+  paneCommand: "/eta",
+  facts: {
+    freeSpace: "About 5 GB free is a safe amount for everything on this page.",
+    claudePrice: "$20 a month"
+  }
+};
+
+/* The name Windows shows on each maker's seal (the "Verified publisher" line). */
+var SEAL = {
+  claude: "Anthropic, PBC",
+  git: "Johannes Schindelin",
+  node: "OpenJS Foundation",
+  gh: "GitHub, Inc.",
+  chrome: "Google LLC"
+};
+
+/* The exact names winget knows each tool by. */
+var IDS = {
+  node: "OpenJS.NodeJS.LTS",
+  gh: "GitHub.cli",
+  pythonStore: "9NQ7512CXL7T"   /* the Python install manager, as python.org's own Windows page gives it */
+};
+
+var LINKS = {
+  pricing: "https://claude.com/pricing",
+  claudeDownload: "https://claude.com/download",
+  git: "https://git-scm.com/install/windows",
+  gitHome: "https://gitforwindows.org/",
+  winget: "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
+  appInstaller: "https://apps.microsoft.com/detail/9nblggh4nns1",
+  python: "https://www.python.org/downloads/",
+  chrome: "https://www.google.com/chrome/",
+  claudeInChrome: "https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome",
+  pluginHelp: "https://code.claude.com/docs/en/plugins/install",
+  msChecks: "https://support.microsoft.com/en-us/windows/security/windows-security/app-browser-control-in-the-windows-security-app",
+  msSmode: "https://support.microsoft.com/en-us/windows/experience/platform-variants/windows-10-and-windows-11-in-s-mode-faq",
+  msAbout: "https://support.microsoft.com/en-us/windows/which-version-of-windows-operating-system-am-i-running-628bec99-476a-2c13-5296-9dd081cdd808",
+  msWin10: "https://support.microsoft.com/en-us/windows/windows-10-support-has-ended-on-october-14-2025-2ca8b313-1946-43d3-b55c-2b95b107f281",
+  node: "https://nodejs.org/",
+  gh: "https://cli.github.com/",
+  github: "https://github.com/",
+  paneSource: "https://github.com/TravisCS/schedule-pane"
+};
+
+function wingetLine(id){ return "winget install --exact --id " + id + " --source winget --accept-source-agreements --accept-package-agreements"; }
+
+var SAY = {
+  tools: "Please install three tools on my Windows PC using winget, the tool fetcher that comes with Windows. Skip any tool that is already installed.\n" +
+    "1. Node: " + wingetLine(IDS.node) + "\n" +
+    "2. The GitHub tool: " + wingetLine(IDS.gh) + "\n" +
+    "3. Python, the way python.org now recommends, with its Python install manager: winget install " + IDS.pythonStore + " -e --accept-package-agreements --accept-source-agreements --disable-interactivity\n" +
+    "Then run py install default so the newest Python is fetched. If py is not found yet, leave that for after I reopen Claude and tell me.\n" +
+    "Windows may show me a box asking whether to allow changes; I will read the publisher name and click Yes. If winget is not found, stop and tell me in plain words what to click to fix it. Do not change any Windows safety settings. A new tool is often not found by name until the Claude app has been closed and opened again, so do not count that as a failure. When you are done, tell me in plain words which of the three were installed, and remind me to close Claude all the way and open it again.",
+  check: "Please check whether my Windows PC is set up for Claude projects. Only look. Do not install, update or change anything. Check each item below, then show me a simple list with a tick or a cross for each one, and one plain sentence on what to do about each cross.\n1. Windows: my Windows edition and version, and whether the chip is x64 or ARM\n2. Git: git --version\n3. The Windows tool fetcher: winget --version\n4. Node: node --version\n5. GitHub tool: gh --version\n6. Python: py list (if that is not found, try python --version)\n7. GitHub sign-in (optional, a cross here is fine if I skipped that step): gh auth status\n8. The makers' seals: find the program files for the Claude app, git.exe and node.exe on this PC, run PowerShell's Get-AuthenticodeSignature on each one, and tell me the status and whose name is on each seal. If the Claude app is a Store-style package, Get-AppxPackage shows its publisher instead\nIf a tool is installed but my PC cannot find it by name, say so in plain words. If a check is blocked by a Windows safety setting, do not change the setting; just tell me."
+};
+
+function f(k){ return CONFIG.facts[k]; }
+
+var UAC = "Do you want to allow this app to make changes to your device?";
+var OPEN_TERMINAL = 'Click the <b>Start</b> button (the Windows logo on the taskbar), type <b>Terminal</b> and press <b>Enter</b>. A plain dark window opens. On Windows 10, type <b>PowerShell</b> instead.';
+var PASTE = 'click inside the Terminal window, hold <b>Ctrl</b> and press <b>V</b>, then press <b>Enter</b>.';
+function sealLine(name){
+  return 'If Windows asks <b>'+UAC+'</b>, read the line <b>Verified publisher</b>. It should say <b>'+esc(name)+'</b>. Then click <b>Yes</b>. If it says <b>Unknown</b>, click <b>No</b> and stop.';
+}
+function sealByHand(name){
+  return "The maker seals the file with a signature. Windows checks that the seal is unbroken and shows you whose seal it is. The name on the seal should be " + name + ". Windows shows that name on the line Verified publisher when it asks to allow changes. To look yourself before you open the file: right-click it in your Downloads folder, click Properties, then Digital Signatures, and read the Name of signer. If there is no Digital Signatures tab, or the name is a different one, do not open the file.";
+}
+
+/* Each step: id, short (list name), title, tag, time, picture, why, html (body), worked, skip */
+var STEPS = [
+  {
+    id:"start", short:"Before you start", title:"Before you start", tag:"need", time:"3 minutes",
+    picture:"This page sets up a Windows PC for Claude projects, one small step at a time.",
+    why:"Here is what to have on hand. Nothing on this page installs by itself: every button opens an official page, and you do the clicking.",
+    html:
+      '<ul class="need">'+
+      '<li><b>A Windows 11 PC.</b> To check yours: click the <b>Start</b> button (the Windows logo on the taskbar), then <b>Settings</b>, then <b>System</b>, then <b>About</b> at the bottom of the list. Under <b>Windows specifications</b>, the <b>Edition</b> line should say Windows 11. Claude also runs on Windows 10, but Microsoft stopped updating Windows 10 in October 2025 and we have not tried this page on it. <a target="_blank" rel="noopener" href="'+LINKS.msAbout+'">Microsoft\'s page on finding your version</a></li>'+
+      '<li><b>Not in S mode.</b> On that same <b>Edition</b> line, look for the words <b>in S mode</b>. If you see them, stop here and ask the person who sent you this page. S mode only allows apps from the Microsoft Store, and leaving it cannot be undone. <a target="_blank" rel="noopener" href="'+LINKS.msSmode+'">Microsoft\'s page about S mode</a></li>'+
+      '<li><b>The ordinary kind of chip.</b> On the same screen, under <b>Device specifications</b>, find <b>System type</b>. It should say <b>x64-based processor</b>. If it says <b>ARM-based processor</b>, the steps are the same, but pick the download marked <b>ARM64</b> wherever a page offers one.</li>'+
+      '<li><b>Your own PC.</b> One where you are allowed to install apps. A work or school PC often blocks that.</li>'+
+      '<li><b>Free space.</b> '+f("freeSpace")+'</li>'+
+      '<li><b>A paid Claude plan.</b> Step 2 covers it. Claude Pro is '+f("claudePrice")+'.</li>'+
+      '<li><b>Time.</b> About an hour.</li>'+
+      '</ul>'+
+      '<p class="note"><b>One thing a Windows PC cannot do:</b> build and try iPhone apps. Apple\'s tools for that, Xcode and the pretend iPhone, run only on a Mac. Everything else we use works on Windows.</p>'+
+      '<p class="note">Your place is saved on this PC. You can close this page and come back later.</p>',
+    next:"Start"
+  },
+  {
+    id:"plan", short:"Get a Claude plan", title:"Get a Claude plan", tag:"need", time:"5 minutes",
+    picture:"The plan is your membership card. Claude Code, the part that does the building, is only on paid plans.",
+    why:"Claude Pro at "+f("claudePrice")+" is the lowest plan that includes it. The Free plan will not work. Paying for a year up front works out to $17 a month. Higher plans work too and allow more use.",
+    html:
+      '<ol class="do">'+
+      '<li>Click the blue button below to open the plans page.</li>'+
+      '<li>Choose <b>Pro</b> (or a higher plan) and sign up. Remember which email you used.</li>'+
+      '</ol>'+
+      '<a class="go" target="_blank" rel="noopener" href="'+LINKS.pricing+'">Open the Claude plans page</a>'+
+      '<p class="note">Already have Pro or higher? Then this step is done.</p>',
+    worked:"You get an email receipt from Anthropic for your plan."
+  },
+  {
+    id:"git", short:"Install Git for Windows", title:"Install Git for Windows", tag:"need", time:"5 minutes",
+    real:{ maker:"The Git for Windows project, a free tool run by volunteers and used by most people who do this kind of work on Windows. Its lead maintainer is Johannes Schindelin.", stamp:sealByHand(SEAL.git)+" That is the maintainer's own name, not a company name, and it is the right one.", ms:{label:"Microsoft: the box that asks to allow changes", href:LINKS.msChecks}, sites:[{label:"Git for Windows' own site", href:LINKS.gitHome}] },
+    picture:"Git is a small behind-the-scenes tool that keeps track of project files. You never open it yourself.",
+    why:"Anthropic recommends it on Windows. With it, Claude can use the same commands it uses on a Mac. We add it first so it is already there when Claude opens.",
+    html:
+      '<ol class="do">'+
+      '<li>Click the blue button below. On Git\'s page, click the link at the top that says <b>Click here to download</b>.</li>'+
+      '<li>Open the file that downloads (it is in your Downloads folder). '+sealLine(SEAL.git)+'</li>'+
+      '<li>The installer has many screens of choices. Do not change anything: click <b>Next</b> on each one, then <b>Install</b>.</li>'+
+      '<li>When it is done, click <b>Finish</b>.</li>'+
+      '</ol>'+
+      '<a class="go" target="_blank" rel="noopener" href="'+LINKS.git+'">Open the Git download page</a>',
+    worked:"The installer reaches a last screen with a Finish button."
+  },
+  {
+    id:"claude", short:"Install the Claude app", title:"Install the Claude app", tag:"need", time:"5 minutes",
+    real:{ maker:"Anthropic, the company that makes Claude.", stamp:sealByHand(SEAL.claude), ms:{label:"Microsoft: the box that asks to allow changes", href:LINKS.msChecks} },
+    picture:"The Claude desktop app is the workshop. All the work happens inside it.",
+    why:"This is the app you download, not the claude.ai website and not the phone app. Claude Code is already inside it, so there is nothing else to add.",
+    html:
+      '<ol class="do">'+
+      '<li>Click the blue button below. On Claude\'s page, find <b>Windows</b> and click <b>Download</b>.</li>'+
+      '<li>Open the file that downloads (it is in your Downloads folder). '+sealLine(SEAL.claude)+'</li>'+
+      '<li>Open <b>Claude</b> from the Start menu if it did not open by itself, and sign in with the same email you used for your plan.</li>'+
+      '<li>Click <b>Code</b> at the top of the sidebar.</li>'+
+      '</ol>'+
+      '<a class="go" target="_blank" rel="noopener" href="'+LINKS.claudeDownload+'">Open the Claude download page</a>'+
+      '<p class="note">If a blue box says <b>Windows protected your PC</b>, do not click past it. Close it and ask the person who sent you this page. The real Claude installer carries Anthropic\'s seal, so that box should not appear.</p>',
+    worked:"Under Code you see a message box to type in, with no note asking you to upgrade. If it asks you to upgrade, the account you signed in with is not on Pro or higher yet."
+  },
+  {
+    id:"winget", short:"Check the tool fetcher", title:"Check that Windows can fetch tools", tag:"need", time:"3 minutes",
+    real:{ maker:"Microsoft. It is part of Windows, so there is nothing to download.", stamp:"Nothing is installed in this step. When Claude uses winget in the next step, winget fetches each tool from its maker's own address and checks the file against the fingerprint on Microsoft's public list before it installs it.", ms:{label:"Microsoft's own page about winget", href:LINKS.winget} },
+    picture:"Windows has a built-in helper named winget. It is like an app store for free tools, except you type instead of click.",
+    why:"In the next step Claude uses it to fetch three tools for you, so you do not have to hunt for them. This step only checks that it is there.",
+    html:
+      '<ol class="do">'+
+      '<li>'+OPEN_TERMINAL+'</li>'+
+      '<li>Click <b>Copy</b> below, '+PASTE+
+        '<div class="copybox"><pre>winget --version</pre><button data-copy="winget --version">Copy</button></div></li>'+
+      '<li>Read the answer. A short line that starts with <b>v</b> and a number means it is there. You can close the Terminal window.</li>'+
+      '</ol>'+
+      '<p class="note">If it says <b>winget is not recognized</b>: winget is part of a Microsoft app named <b>App Installer</b>. Click the button below, install or update App Installer from Microsoft\'s page, then close the Terminal window, open a new one and try again.</p>'+
+      '<a class="go second" target="_blank" rel="noopener" href="'+LINKS.appInstaller+'">App Installer in the Microsoft Store</a>',
+    worked:"The Terminal window answers with a short version number that starts with the letter v."
+  },
+  {
+    id:"tools", short:"Let Claude add three tools", title:"Your first job for Claude: add three tools", tag:"need", time:"10 minutes",
+    real:{ maker:"Node comes from the OpenJS Foundation. The GitHub tool comes from GitHub. Python comes from the Python Software Foundation.", stamp:"Claude fetches Node and the GitHub tool through winget, which downloads each one from its maker's own address and checks the file against the fingerprint on Microsoft's public list. When Windows asks to allow changes, the Verified publisher line should name the maker: "+SEAL.node+" for Node and "+SEAL.gh+" for the GitHub tool. Python arrives through the Microsoft Store, where its page names the Python Software Foundation as the publisher, so Windows shows no box for it.", ms:{label:"Microsoft's own page about winget", href:LINKS.winget}, sites:[{label:"Node's own site", href:LINKS.node},{label:"The GitHub tool's own site", href:LINKS.gh},{label:"Python's own site", href:LINKS.python}] },
+    picture:"From here on, Claude can do the installing. You ask in plain words and it does the typing.",
+    why:"The three tools are Node, which runs the small programs behind web pages, the GitHub tool, which lets Claude put pages online, and Python, the language Claude writes small helper programs in. The Schedule pane in the last step needs Python.",
+    html:
+      '<ol class="do">'+
+      '<li>Open the <b>Claude</b> app and click <b>Code</b> at the top of the sidebar. If it asks for a folder, click <b>Open folder</b>. In the window that opens, click the long white bar at the top, type <b>%USERPROFILE%</b> and press <b>Enter</b>. Click <b>New folder</b>, name it <b>Projects</b>, click it once and click <b>Select Folder</b>.</li>'+
+      '<li>Click <b>Copy</b> below, paste it into Claude\'s message box (hold <b>Ctrl</b> and press <b>V</b>) and press <b>Enter</b>.'+
+        '<div class="copybox say"><pre>'+esc(SAY.tools)+'</pre><button data-copy-key="tools">Copy</button></div></li>'+
+      '<li>Claude asks your permission before it runs something. Expect it to ask to run three lines that start with <b>winget install</b> and one that says <b>py install default</b>. Say yes to those. If it asks for anything else, ask the person who sent you this page.</li>'+
+      '<li>Windows may ask <b>'+UAC+'</b> for Node and for the GitHub tool. Check the <b>Verified publisher</b> line names the maker, then click <b>Yes</b>. This box sometimes hides behind other windows: if Claude seems stuck, look for a flashing shield on the taskbar and click it.</li>'+
+      '</ol>'+
+      '<p class="note">Why a Projects folder? On many PCs the Documents folder is quietly kept in OneDrive, which can slow Claude down. A folder of its own avoids that.</p>',
+    worked:"Claude says all three tools were installed, and reminds you to close Claude and open it again."
+  },
+  {
+    id:"reopen", short:"Close Claude and reopen it", title:"Close Claude and open it again", tag:"need", time:"1 minute",
+    picture:"A new phone number is not in an address book that was printed yesterday. Claude made its list of tools when it opened, so it has to open again to see the new ones.",
+    why:"Clicking the X at the top right may only hide Claude. It has to be closed all the way.",
+    html:
+      '<ol class="do">'+
+      '<li>In the Claude window, click the three small lines at the top left, then <b>File</b>, then <b>Exit</b>. If you do not see those, look at the right end of the taskbar near the clock, click the small <b>^</b> arrow, right-click the <b>Claude</b> icon and click <b>Quit</b>.</li>'+
+      '<li>Open <b>Claude</b> again from the Start menu and click <b>Code</b>.</li>'+
+      '</ol>',
+    worked:"Claude opens on Code as before. The step named Have Claude check your PC is the real test."
+  },
+  {
+    id:"github", short:"A free GitHub account", title:"Make a free GitHub account and sign in", tag:"nice", time:"10 minutes",
+    real:{ maker:"GitHub, a website owned by Microsoft.", stamp:"Nothing is installed in this step, so there is no seal to check. Before you type a password, look at the address bar of your browser. It should start with github.com." },
+    picture:"GitHub is like a free online filing cabinet for projects. It can also show a page you made to the whole world.",
+    why:"You need it only when you want to put your own pages online, or keep a copy of a project there. You do not need it to add the Schedule pane. You can skip this and come back later.",
+    html:
+      '<ol class="do">'+
+      '<li>Click the button below. On GitHub\'s page, click <b>Sign up</b> at the top and make a free account. You choose the username and the password yourself. GitHub emails you a code to prove the email is yours. If you already have a GitHub account, go straight to the next line.</li>'+
+      '<li>Open a <b>new</b> Terminal window. '+OPEN_TERMINAL+'</li>'+
+      '<li>Click <b>Copy</b> below, '+PASTE+
+        '<div class="copybox"><pre>gh auth login --hostname github.com --git-protocol https --web</pre><button data-copy="gh auth login --hostname github.com --git-protocol https --web">Copy</button></div></li>'+
+      '<li>Terminal shows a short one-time code, eight letters and numbers with a dash in the middle. Press <b>Enter</b> and your browser opens a GitHub page.</li>'+
+      '<li>On that page, sign in if it asks, type the code, click <b>Continue</b>, then click the green <b>Authorize</b> button.</li>'+
+      '<li>Go back to the Terminal window and read its last lines.</li>'+
+      '</ol>'+
+      '<a class="go" target="_blank" rel="noopener" href="'+LINKS.github+'">Open GitHub</a>'+
+      '<p class="note">Type your GitHub password only on <b>github.com</b>. Never give it to Claude or paste it into a chat. This step is built so Claude never sees it.</p>'+
+      '<p class="note">If Terminal says <b>gh is not recognized</b>, close every Terminal window, open a new one and try again. The tool was added after the old window opened.</p>',
+    worked:"Terminal says Logged in as, followed by your GitHub username.",
+    skip:true
+  },
+  {
+    id:"chrome", short:"Chrome and Claude in Chrome", title:"Add Chrome and Claude in Chrome", tag:"nice", time:"5 minutes",
+    real:{ maker:"Google makes Chrome. Anthropic makes Claude in Chrome.", stamp:sealByHand(SEAL.chrome)+" Claude in Chrome is added from inside Chrome by following Claude's own help page.", ms:{label:"Microsoft: the box that asks to allow changes", href:LINKS.msChecks} },
+    picture:"Claude in Chrome lets Claude use a web browser the way you would: open pages, click and read.",
+    why:"We use it when a job needs a website you are signed in to. It is included with Pro and higher plans. The Edge browser that comes with Windows is fine for everything else on this page. You can skip this and add it later.",
+    html:
+      '<ol class="do">'+
+      '<li>If you do not have Google Chrome, click the first button below and install it. '+sealLine(SEAL.chrome)+'</li>'+
+      '<li>Click the second button and follow Claude\'s own steps to add Claude in Chrome.</li>'+
+      '</ol>'+
+      '<a class="go second" target="_blank" rel="noopener" href="'+LINKS.chrome+'">Get Google Chrome</a>'+
+      '<a class="go" target="_blank" rel="noopener" href="'+LINKS.claudeInChrome+'">Open the Claude in Chrome steps</a>',
+    worked:"A small Claude icon shows at the top right of Chrome.",
+    skip:true
+  },
+  {
+    id:"check", short:"Have Claude check your PC", title:"Have Claude check your PC", tag:"need", time:"3 minutes",
+    picture:"This page cannot see inside your PC, but Claude can. Ask it to look everything over.",
+    why:"Claude only looks. It does not install or change anything in this step.",
+    html:
+      '<ol class="do">'+
+      '<li>In the <b>Claude</b> app, under <b>Code</b>, click <b>Copy</b> below, paste it into the message box (hold <b>Ctrl</b> and press <b>V</b>) and press <b>Enter</b>.'+
+        '<div class="copybox say"><pre>'+esc(SAY.check)+'</pre><button data-copy-key="check">Copy</button></div></li>'+
+      '<li>Read Claude\'s list. For each cross, go back to that step in the list on this page, or just ask Claude to help you fix it.</li>'+
+      '</ol>'+
+      '<p class="note">A cross beside a tool you just installed usually means Claude was not closed all the way. Do the step named Close Claude and open it again, then ask once more.</p>',
+    worked:"Claude's list shows a tick beside every item you did not skip."
+  },
+  {
+    id:"panes", short:"Add the Schedule pane", title:"Add the Schedule pane", tag:"need", time:"3 minutes",
+    real:{ maker:"The person who sent you this page. It is a small add-on, not a Microsoft or Anthropic product, and neither company has checked it.", stamp:"It carries no maker's seal. Its files are public, so anyone can read exactly what it does.", sites:[{label:"See the pane's files on GitHub", href:LINKS.paneSource}] },
+    picture:"Side panes are small panels that sit beside the chat, like a dashboard beside a steering wheel.",
+    why:"The Schedule pane shows what Claude is working on, how far along it is and about when it will finish.",
+    html: "PANES_STEPS",
+    worked:"PANES_WORKED",
+    next:"Finish"
+  }
+];
+
+/* Parts that depend on settings */
+(function fill(){
+  var s = byId("panes");
+  if (CONFIG.panesReady){
+    var oneLine = "/plugin install " + CONFIG.panePlugin + " --marketplace " + CONFIG.paneRepo;
+    s.html =
+      '<ol class="do">'+
+      '<li>In the <b>Claude</b> app, under <b>Code</b>, click the <b>+</b> next to the message box and choose <b>Add plugins</b>. If it says <b>Plugins</b>, choose that, then <b>Manage plugins</b>.</li>'+
+      '<li>Look for <b>Add marketplace</b> (it may be on a tab named <b>Marketplaces</b>). Click <b>Copy</b> below and paste it in.'+
+        '<div class="copybox"><pre>'+esc(CONFIG.paneRepo)+'</pre><button data-copy="'+esc(CONFIG.paneRepo)+'">Copy</button></div></li>'+
+      '<li>Click <b>'+esc(CONFIG.panePlugin)+'</b>, then install it. If it asks where to install it, choose <b>Install for you</b>.</li>'+
+      '<li>Start a new chat and type <b>'+esc(CONFIG.paneCommand)+'</b>, then press <b>Enter</b>.</li>'+
+      '</ol>'+
+      '<p class="note">Cannot find those buttons? Copy the line below into Claude\'s message box and press <b>Enter</b>. Claude shows where the pane comes from and asks you to confirm. Say yes, then choose <b>Install for you</b>.</p>'+
+      '<div class="copybox"><pre>'+esc(oneLine)+'</pre><button data-copy="'+esc(oneLine)+'">Copy</button></div>'+
+      '<p class="note">To remove the pane later, use the same Plugins menu. <a target="_blank" rel="noopener" href="'+LINKS.pluginHelp+'">Claude\'s own help page on plugins</a></p>';
+    s.worked = "A Schedule panel opens beside the chat.";
+  } else {
+    s.html =
+      '<p>This last part is not switched on yet. The person who sent you this page will tell you when it is ready, and this step will then show the three clicks to add it.</p>'+
+      '<p class="note">Everything before this step works without it. You are set up.</p>';
+    s.worked = "";
+    s.skip = true;
+  }
+})();
+
+/* ---------- state ---------- */
+var KEY = "windowsSetupWalkthroughV1";
+var state = { at:0, done:{}, skipped:{}, finished:false };
+function load(){
+  try{
+    var raw = window.localStorage.getItem(KEY);
+    if (raw){
+      var o = JSON.parse(raw);
+      if (o && typeof o === "object"){
+        state.at = Math.max(0, Math.min(STEPS.length-1, o.at|0));
+        state.done = o.done || {};
+        state.skipped = o.skipped || {};
+        state.finished = !!o.finished;
+      }
+    }
+  }catch(e){}
+}
+function save(){
+  try{ window.localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function byId(id){ for (var i=0;i<STEPS.length;i++) if (STEPS[i].id===id) return STEPS[i]; return null; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+var TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var TAGS = { need:"Needed", nice:"Nice to have" };
+
+function showAlert(title, msg, buttons){
+  $("alt").textContent = title;
+  $("alm").textContent = msg;
+  var box = $("ala"); box.innerHTML = "";
+  var last = document.activeElement;
+  function bg(on){ Array.prototype.forEach.call(document.querySelectorAll(".top,.banner,.wrap,.foot"), function(n){ n.inert = on; }); }
+  function close(){ $("veil").hidden = true; bg(false); document.removeEventListener("keydown", onKey, true); if (last && last.focus) last.focus(); }
+  function onKey(e){
+    if (e.key === "Escape"){ e.preventDefault(); close(); return; }
+    if (e.key === "Tab"){
+      var bs = box.querySelectorAll("button"), first = bs[0], end = bs[bs.length-1];
+      if (!box.contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first){ e.preventDefault(); end.focus(); }
+      else if (!e.shiftKey && document.activeElement === end){ e.preventDefault(); first.focus(); }
+    }
+  }
+  (buttons || [{label:"OK", strong:true}]).forEach(function(b){
+    var el = document.createElement("button");
+    el.textContent = b.label;
+    if (b.strong) el.className = "strong";
+    if (b.danger) el.className = "danger";
+    el.addEventListener("click", function(){ close(); if (b.run) b.run(); });
+    box.appendChild(el);
+  });
+  $("veil").hidden = false;
+  bg(true);
+  document.addEventListener("keydown", onKey, true);
+  var safe = box.querySelector("button:not(.danger)") || box.querySelector("button");
+  safe.focus();
+}
+
+function copyText(text, btn){
+  function ok(){
+    if (!btn) return;
+    var old = btn.textContent; btn.textContent = "Copied";
+    setTimeout(function(){ btn.textContent = old; }, 1600);
+  }
+  function fallback(){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly","");
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var good = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (good){ ok(); return; }
+    }catch(e){}
+    showAlert("Could Not Copy", "Your browser blocked copying. Click the grey box to select the words, then hold Ctrl and press C.");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(ok, fallback);
+  } else { fallback(); }
+}
+
+/* ---------- drawing ---------- */
+function countDone(){
+  var n = 0;
+  STEPS.forEach(function(s){ if (state.done[s.id] || state.skipped[s.id]) n++; });
+  return n;
+}
+function drawTop(){
+  var n = countDone();
+  $("count").textContent = state.finished ? "All steps visited" : ("Step " + (state.at+1) + " of " + STEPS.length);
+  $("barfill").style.width = Math.round(100*n/STEPS.length) + "%";
+  $("bar").setAttribute("aria-valuemax", STEPS.length);
+  $("bar").setAttribute("aria-valuenow", n);
+}
+function drawList(){
+  var box = $("list"); box.innerHTML = "";
+  STEPS.forEach(function(s, i){
+    var b = document.createElement("button");
+    b.className = "item" + (state.done[s.id] ? " done" : "") + (state.skipped[s.id] ? " skipped" : "");
+    if (!state.finished && i === state.at) b.setAttribute("aria-current","step");
+    var label = s.short + (state.done[s.id] ? " (done)" : state.skipped[s.id] ? " (skipped)" : "");
+    b.setAttribute("aria-label", "Step " + (i+1) + ": " + label);
+    b.innerHTML = '<span class="dot">' + (state.done[s.id] ? TICK : (i+1)) + '</span><span>' + esc(s.short) + '</span>';
+    b.addEventListener("click", function(){ state.at = i; state.finished = false; save(); draw(true); });
+    box.appendChild(b);
+  });
+}
+function realBox(r){
+  var h = '<div class="real"><h2>How you know it is the real one</h2>';
+  h += '<p><b>Who makes it:</b> '+esc(r.maker)+'</p>';
+  h += '<p><b>The maker\'s seal:</b> '+esc(r.stamp)+'</p>';
+  if (r.more) h += '<p>'+esc(r.more)+'</p>';
+  if (r.ms) h += '<a class="go ms" target="_blank" rel="noopener" href="'+r.ms.href+'">'+esc(r.ms.label)+'</a>';
+  (r.sites || []).forEach(function(x){ h += '<a class="go second" target="_blank" rel="noopener" href="'+x.href+'">'+esc(x.label)+'</a>'; });
+  return h + '</div>';
+}
+function drawStep(){
+  var s = STEPS[state.at];
+  var last = state.at === STEPS.length-1;
+  var h = '';
+  h += '<span class="chip '+s.tag+'">'+TAGS[s.tag]+'</span><span class="chip">About '+esc(s.time)+'</span>';
+  if (s.real && s.real.ms) h += '<a class="chip mschip" target="_blank" rel="noopener" href="'+s.real.ms.href+'" title="'+esc(s.real.ms.label)+'">How Windows checks it</a>';
+  h += '<h1>'+esc(s.title)+'</h1>';
+  h += '<p class="picture">'+esc(s.picture)+'</p>';
+  h += '<p class="why">'+esc(s.why)+'</p>';
+  h += s.html;
+  if (s.real) h += realBox(s.real);
+  if (s.worked) h += '<div class="worked"><b>How to tell it worked:</b> '+esc(s.worked)+'</div>';
+  h += '<div class="nav"><div class="left">';
+  h += '<button class="btn" id="back"'+(state.at===0?' disabled':'')+'>Back</button>';
+  h += '</div><div class="right">';
+  if (s.skip) h += '<button class="btn plain" id="skip">Skip for now</button>';
+  h += '<button class="btn primary" id="next">'+esc(s.next || (last ? "Finish" : "Done, next step"))+'</button>';
+  h += '</div></div>';
+  $("stage").innerHTML = h;
+  $("back").addEventListener("click", function(){ if (state.at>0){ state.at--; save(); draw(true); } });
+  $("next").addEventListener("click", function(){ state.done[s.id] = true; delete state.skipped[s.id]; advance(); });
+  if (s.skip) $("skip").addEventListener("click", function(){ state.skipped[s.id] = true; delete state.done[s.id]; advance(); });
+  wireCopy();
+}
+function advance(){
+  if (state.at < STEPS.length-1){ state.at++; } else { state.finished = true; }
+  save(); draw(true);
+}
+function drawFinish(){
+  var left = STEPS.filter(function(s){ return !state.done[s.id]; });
+  var h = '';
+  h += '<span class="chip need">'+(left.length ? "Almost there" : "All done")+'</span>';
+  h += '<h1>'+(left.length ? "You reached the end" : "Your PC is set up")+'</h1>';
+  h += '<p class="picture">'+(left.length
+        ? "Some steps were skipped or not marked done. Click any of them to go back. Skipped steps can stay skipped."
+        : "Every step is marked done. You can close this page.")+'</p>';
+  h += '<ul class="sum">';
+  STEPS.forEach(function(s, i){
+    var st = state.done[s.id] ? ["ok","Done"] : state.skipped[s.id] ? ["skip","Skipped"] : ["todo","Not done yet"];
+    h += '<li><button class="btn plain" data-go="'+i+'" style="padding:6px 10px;color:inherit">'+(i+1)+'. '+esc(s.short)+'</button><span class="state '+st[0]+'">'+st[1]+'</span></li>';
+  });
+  h += '</ul>';
+  h += '<div class="nav"><div class="left"><button class="btn" id="back">Back</button></div><div class="right"></div></div>';
+  $("stage").innerHTML = h;
+  $("back").addEventListener("click", function(){ state.finished = false; save(); draw(true); });
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-go]"), function(b){
+    b.addEventListener("click", function(){ state.at = +b.getAttribute("data-go"); state.finished = false; save(); draw(true); });
+  });
+}
+function wireCopy(){
+  Array.prototype.forEach.call($("stage").querySelectorAll("[data-copy],[data-copy-key]"), function(b){
+    b.addEventListener("click", function(){
+      var k = b.getAttribute("data-copy-key");
+      copyText(k ? SAY[k] : b.getAttribute("data-copy"), b);
+    });
+  });
+}
+function draw(moveFocus){
+  drawTop(); drawList();
+  if (state.finished) drawFinish(); else drawStep();
+  if (moveFocus){ window.scrollTo(0,0); $("stage").focus({preventScroll:true}); }
+}
+
+/* ---------- start ---------- */
+$("checked").textContent = "Links and steps checked on " + CONFIG.checkedOn + ". Every button opens an official page.";
+$("reset").addEventListener("click", function(){
+  showAlert("Start Over?", "This clears the ticks on this page. It does not remove anything from your PC.", [
+    {label:"Cancel"},
+    {label:"Start Over", danger:true, run:function(){ state = {at:0, done:{}, skipped:{}, finished:false}; save(); draw(true); }}
+  ]);
+});
+if (!CONFIG.draft) $("draft").hidden = true;
+var isWin = /Win/i.test(navigator.platform || "") || /Windows/i.test(navigator.userAgent || "");
+if (!isWin){
+  $("notwin").hidden = false;
+  $("copylink").addEventListener("click", function(){ copyText(location.href, $("copylink")); });
+}
+load();
+draw(false);
+})();
+</script>
+</body>
+</html>
