@@ -687,7 +687,7 @@ function wireCopy(){
 }
 /* Pictures: pointing at one shows it large, moving away hides it. Clicking keeps it open until
    it is clicked again, the big picture is clicked, or Escape is pressed. */
-var zoomKey = null, zoomPinned = false, zoomFrom = null;
+var zoomKey = null, zoomPinned = false, zoomFrom = null, zoomShutAt = 0, zoomShutKey = null;
 function zoomOpen(k, pin, from){
   var x = SHOTS[k]; if (!x) return;
   zoomKey = k; zoomPinned = !!pin; if (from) zoomFrom = from;
@@ -698,15 +698,16 @@ function zoomOpen(k, pin, from){
 }
 function zoomClose(){
   if (zoomKey === null) return;
-  var was = zoomPinned, from = zoomFrom;
+  var was = zoomPinned, from = zoomFrom, key = zoomKey;
   zoomKey = null; zoomPinned = false; zoomFrom = null;
   $("zoom").hidden = true; $("zoom").className = "zoom";
+  if (was){ zoomShutAt = Date.now(); zoomShutKey = key; }   /* so closing does not at once reopen it under a still pointer */
   if (was && from && document.body.contains(from)) from.focus({preventScroll:true});
 }
 function wireShots(){
   Array.prototype.forEach.call($("stage").querySelectorAll(".shot"), function(b){
     var k = b.getAttribute("data-shot");
-    b.addEventListener("mouseenter", function(){ if (!zoomPinned) zoomOpen(k, false, b); });
+    b.addEventListener("mouseenter", function(){ if (!zoomPinned && !(k === zoomShutKey && Date.now() - zoomShutAt < 400)) zoomOpen(k, false, b); });
     b.addEventListener("mouseleave", function(){ if (!zoomPinned) zoomClose(); });
     b.addEventListener("click", function(){
       if (zoomPinned && zoomKey === k) zoomClose(); else zoomOpen(k, true, b);
